@@ -1,6 +1,11 @@
 import express from 'express';
+import path from 'path';
+import { fileURLToPath } from 'url';
 
 import connectToDatabase from './DAL/sqlBase.js';
+import userRouter from './Routers/userRouter.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export default class AwpConnect{
 
@@ -15,11 +20,18 @@ export default class AwpConnect{
     Initialize(){
 
     connectToDatabase();
-    // Define a route
-    this.express.get('/', (req, res) => {
-        res.send('Welcome to the Express.js Tutorial');
-    });
-    
+
+    if (!process.env.JWT_SECRET) {
+        console.warn('JWT_SECRET is not set; user auth tokens cannot be signed/verified.');
+    }
+
+    this.express.use(express.json());
+
+    // Serve static files from the client folder (index.html at localhost:port)
+    this.express.use(express.static(path.join(__dirname, '..', 'client')));
+
+    this.express.use('/api/user', userRouter);
+
     // Start the server
         this.express.listen(this.port, () => {
             console.log('Server is running on http://localhost:' + this.port);
