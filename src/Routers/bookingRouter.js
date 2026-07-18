@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { getDatabaseProvider } from '../DAL/database.js';
 import BookingModel from '../DAL/models/BookingModel.js';
+import BookingLogModel from '../DAL/models/BookingLogModel.js';
 import { requireAuth, requireRole } from './authMiddleware.js';
 
 const MIN_HOUR = 0;
@@ -81,6 +82,7 @@ router.post('/book', requireAuth, async (req, res) => {
     startHour,
     endHour,
   });
+  await BookingLogModel.create(provider, { bookingId: booking.Id, actorId: Number(req.user.sub), action: 'Booked' });
   res.status(201).json(booking);
 });
 
@@ -116,7 +118,9 @@ router.post('/:id/cancel', requireAuth, async (req, res) => {
     return res.status(409).json({ error: 'Booking cannot be cancelled' });
   }
 
+  const cancelAction = booking.Status === 'Approved' ? 'CancelledFromApproved' : 'CancelledFromPending';
   await BookingModel.setStatus(provider, req.params.id, 'Cancelled');
+  await BookingLogModel.create(provider, { bookingId: booking.Id, actorId: Number(req.user.sub), action: cancelAction });
   res.status(204).send();
 });
 
@@ -130,6 +134,7 @@ router.post('/:id/approve', requireAuth, requireRole('owner'), async (req, res) 
   }
 
   await BookingModel.setStatus(provider, req.params.id, 'Approved');
+  await BookingLogModel.create(provider, { bookingId: booking.Id, actorId: Number(req.user.sub), action: 'Approved' });
   res.status(204).send();
 });
 
@@ -143,7 +148,27 @@ router.post('/:id/reject', requireAuth, requireRole('owner'), async (req, res) =
   }
 
   await BookingModel.setStatus(provider, req.params.id, 'Rejected');
+  await BookingLogModel.create(provider, { bookingId: booking.Id, actorId: Number(req.user.sub), action: 'Rejected' });
   res.status(204).send();
+});
+
+router.get('/logs', requireAuth, requireRole('owner'), async (req, res) => {
+  const provider = withProvider(req, res);
+  if (!provider) return;
+
+  const logs = await BookingLogModel.listAll(provider);
+  res.json(
+    logs.map((l) => ({
+      id: l.Id,
+      action: l.Action,
+      actorUsername: l.ActorUsername,
+      customerUsername: l.CustomerUsername,
+      date: toDateOnly(l.BookingDate),
+      startHour: l.StartHour,
+      endHour: l.EndHour,
+      createdAt: l.CreatedAt,
+    }))
+  );
 });
 
 export default router;

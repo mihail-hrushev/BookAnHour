@@ -1,0 +1,85 @@
+<html>
+    <head>
+        <meta charset="utf-8" />
+        <title>AWP Connect - Activity Log</title>
+      <link rel="stylesheet" href="style/index.css" />
+    </head>
+    <body>
+        <header>
+            <h1>Activity log</h1>
+        </header>
+
+        <a id="backLink" href="index.html">&laquo; Back to schedule</a>
+        <div id="errorMsg"></div>
+        <table id="logsTable">
+            <thead>
+                <tr><th>When</th><th>Action</th><th>By</th><th>Customer</th><th>Date</th><th>Hours</th></tr>
+            </thead>
+            <tbody id="logsBody"></tbody>
+        </table>
+
+        <script>
+            const token = localStorage.getItem('jwtToken');
+            if (!token) {
+                window.location.href = 'login.html';
+            }
+
+            const logsBody = document.getElementById('logsBody');
+            const errorMsg = document.getElementById('errorMsg');
+            const setError = (message) => {
+                errorMsg.textContent = message || '';
+            };
+
+            const pad = (n) => String(n).padStart(2, '0');
+            const formatDateTime = (iso) => new Date(iso).toLocaleString();
+
+            const escapeHtml = (value) =>
+                String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+            const ACTION_LABELS = {
+                Booked: 'Booked',
+                Approved: 'Approved',
+                Rejected: 'Rejected',
+                CancelledFromPending: 'Cancelled (was pending)',
+                CancelledFromApproved: 'Cancelled (was approved)',
+            };
+
+            const loadLogs = async () => {
+                setError('');
+                const response = await fetch('/api/booking/logs', {
+                    headers: { Authorization: `Bearer ${token}` },
+                });
+                if (response.status === 401) {
+                    localStorage.removeItem('jwtToken');
+                    window.location.href = 'login.html';
+                    return;
+                }
+                if (response.status === 403) {
+                    window.location.href = 'index.html';
+                    return;
+                }
+                const logs = await response.json();
+
+                logsBody.innerHTML = '';
+                if (logs.length === 0) {
+                    logsBody.innerHTML = '<tr><td colspan="6">No activity yet.</td></tr>';
+                    return;
+                }
+                for (const l of logs) {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${formatDateTime(l.createdAt)}</td>
+                        <td class="action-${l.action}">${ACTION_LABELS[l.action] || l.action}</td>
+                        <td>${escapeHtml(l.actorUsername)}</td>
+                        <td>${escapeHtml(l.customerUsername)}</td>
+                        <td>${l.date}</td>
+                        <td>${pad(l.startHour)}:00 - ${pad(l.endHour)}:00</td>
+                    `;
+                    logsBody.appendChild(row);
+                }
+            };
+
+            loadLogs();
+        </script>
+    </body>
+</html>
