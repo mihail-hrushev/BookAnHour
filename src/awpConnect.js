@@ -4,6 +4,7 @@ import { fileURLToPath } from 'url';
 
 import connectToDatabase from './DAL/database.js';
 import userRouter from './Routers/userRouter.js';
+import bookingRouter from './Routers/bookingRouter.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -31,6 +32,7 @@ export default class AwpConnect{
     this.express.use(express.static(path.join(__dirname, '..', 'client')));
 
     this.express.use('/api/user', userRouter);
+    this.express.use('/api/booking', bookingRouter);
 
     // Start the server
         this.express.listen(this.port, () => {

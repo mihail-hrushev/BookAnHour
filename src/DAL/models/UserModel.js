@@ -12,6 +12,7 @@ export default class UserModel extends BaseModel {
     { name: 'Email', type: 'string', length: 255, notNull: true, unique: true },
     { name: 'Salt', type: 'string', length: 64, notNull: true },
     { name: 'PasswordHash', type: 'string', length: 256, notNull: true },
+    { name: 'Role', type: 'string', length: 20, notNull: true, default: 'customer' },
     { name: 'CreatedAt', type: 'timestamp', notNull: true, default: 'now' },
   ];
 
@@ -26,13 +27,13 @@ export default class UserModel extends BaseModel {
     return provider.insertReturning(
       this.tableName,
       { Username: username, Email: email, Salt: salt, PasswordHash: passwordHash },
-      ['Id', 'Username', 'Email']
+      ['Id', 'Username', 'Email', 'Role']
     );
   }
 
   static async findByUsernameOrEmail(provider, username, email) {
     const { rows } = await provider.query(
-      `SELECT Id, Username, Email FROM ${provider.qualifyTable(this.tableName)} WHERE Username = @username OR Email = @email`,
+      `SELECT Id, Username, Email, Role FROM ${provider.qualifyTable(this.tableName)} WHERE Username = @username OR Email = @email`,
       { username, email }
     );
 
@@ -41,7 +42,7 @@ export default class UserModel extends BaseModel {
 
   static async verifyPassword(provider, username, password) {
     const { rows } = await provider.query(
-      `SELECT Id, Username, Email, Salt, PasswordHash FROM ${provider.qualifyTable(this.tableName)} WHERE Username = @username`,
+      `SELECT Id, Username, Email, Role, Salt, PasswordHash FROM ${provider.qualifyTable(this.tableName)} WHERE Username = @username`,
       { username }
     );
 
@@ -49,12 +50,12 @@ export default class UserModel extends BaseModel {
       return null;
     }
 
-    const { Id, Username, Email, Salt, PasswordHash } = rows[0];
+    const { Id, Username, Email, Role, Salt, PasswordHash } = rows[0];
     if (this.hashPassword(password, Salt) !== PasswordHash) {
       return null;
     }
 
-    return { Id, Username, Email };
+    return { Id, Username, Email, Role };
   }
 
   static async updatePassword(provider, username, newPassword) {

@@ -1,0 +1,123 @@
+<html>
+    <head>
+        <meta charset="utf-8" />
+        <title>AWP Connect - Approvals</title>
+        <style>
+            body {
+                font-family: sans-serif;
+                max-width: 640px;
+                margin: 40px auto;
+                padding: 0 16px;
+            }
+            header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 24px;
+            }
+            table {
+                border-collapse: collapse;
+                width: 100%;
+            }
+            th, td {
+                border: 1px solid #ddd;
+                padding: 8px;
+                text-align: left;
+            }
+            button {
+                padding: 6px 12px;
+                margin-right: 6px;
+            }
+            #errorMsg {
+                color: #c00;
+                font-size: 0.85rem;
+                min-height: 1.2em;
+            }
+            #backLink {
+                display: block;
+                margin-bottom: 16px;
+            }
+        </style>
+    </head>
+    <body>
+        <header>
+            <h1>Pending bookings</h1>
+        </header>
+
+        <a id="backLink" href="index.html">&laquo; Back to schedule</a>
+        <div id="errorMsg"></div>
+        <table id="pendingTable">
+            <thead>
+                <tr><th>Customer</th><th>Date</th><th>Hours</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="pendingBody"></tbody>
+        </table>
+
+        <script>
+            const token = localStorage.getItem('jwtToken');
+            if (!token) {
+                window.location.href = 'login.html';
+            }
+
+            const pendingBody = document.getElementById('pendingBody');
+            const errorMsg = document.getElementById('errorMsg');
+            const setError = (message) => {
+                errorMsg.textContent = message || '';
+            };
+
+            const pad = (n) => String(n).padStart(2, '0');
+
+            const loadPending = async () => {
+                setError('');
+                const response = await fetch('/api/booking/pending', {
+                    headers: { Authorization: `Bearer ${token}` },
+                });
+                if (response.status === 401) {
+                    localStorage.removeItem('jwtToken');
+                    window.location.href = 'login.html';
+                    return;
+                }
+                if (response.status === 403) {
+                    window.location.href = 'index.html';
+                    return;
+                }
+                const bookings = await response.json();
+
+                pendingBody.innerHTML = '';
+                for (const b of bookings) {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${b.username}</td>
+                        <td>${b.date}</td>
+                        <td>${pad(b.startHour)}:00 - ${pad(b.endHour)}:00</td>
+                        <td>
+                            <button data-id="${b.id}" data-action="approve">Approve</button>
+                            <button data-id="${b.id}" data-action="reject">Reject</button>
+                        </td>
+                    `;
+                    pendingBody.appendChild(row);
+                }
+
+                pendingBody.querySelectorAll('button').forEach((btn) => {
+                    btn.addEventListener('click', () => decide(btn.dataset.id, btn.dataset.action));
+                });
+            };
+
+            const decide = async (id, action) => {
+                setError('');
+                const response = await fetch(`/api/booking/${id}/${action}`, {
+                    method: 'POST',
+                    headers: { Authorization: `Bearer ${token}` },
+                });
+                if (!response.ok) {
+                    const data = await response.json().catch(() => ({}));
+                    setError(data.error || 'Something went wrong');
+                    return;
+                }
+                await loadPending();
+            };
+
+            loadPending();
+        </script>
+    </body>
+</html>

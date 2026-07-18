@@ -1,3 +1,4 @@
 import UserModel from './UserModel.js';
+import BookingModel from './BookingModel.js';
 
-export default [UserModel];
+export default [UserModel, BookingModel];

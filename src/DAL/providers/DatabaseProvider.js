@@ -37,7 +37,7 @@ export default class DatabaseProvider {
   /**
    * Creates a table from abstract column definitions.
    * @param {string} tableName
-   * @param {Array<{ name: string, type: string, length?: number, notNull?: boolean, unique?: boolean, default?: string }>} columns
+   * @param {Array<{ name: string, type: 'id'|'string'|'text'|'timestamp'|'int'|'date', length?: number, notNull?: boolean, unique?: boolean, default?: string }>} columns
    */
   async createTable(tableName, columns) {
     throw new Error('createTable() not implemented');

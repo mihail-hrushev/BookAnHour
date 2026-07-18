@@ -9,11 +9,15 @@ const columnToSQL = ({ name, type, length, notNull, unique, default: defaultValu
     case 'id':
       return `${name} INT IDENTITY(1,1) PRIMARY KEY`;
     case 'string':
-      return `${name} NVARCHAR(${length ?? 255})${notNull ? ' NOT NULL' : ''}${unique ? ' UNIQUE' : ''}`;
+      return `${name} NVARCHAR(${length ?? 255})${notNull ? ' NOT NULL' : ''}${unique ? ' UNIQUE' : ''}${defaultValue && defaultValue !== 'now' ? ` DEFAULT '${defaultValue}'` : ''}`;
     case 'text':
       return `${name} NVARCHAR(MAX)${notNull ? ' NOT NULL' : ''}`;
     case 'timestamp':
       return `${name} DATETIME2${notNull ? ' NOT NULL' : ''}${defaultValue === 'now' ? ' DEFAULT SYSUTCDATETIME()' : ''}`;
+    case 'int':
+      return `${name} INT${notNull ? ' NOT NULL' : ''}`;
+    case 'date':
+      return `${name} DATE${notNull ? ' NOT NULL' : ''}`;
     default:
       throw new Error(`MsSqlProvider: unsupported column type "${type}"`);
   }
