@@ -1,5 +1,4 @@
 import crypto from 'node:crypto';
-import sql from 'mssql/msnodesqlv8.js';
 import BaseModel from './BaseModel.js';
 
 const SALT_BYTES = 16;
@@ -8,53 +7,49 @@ const HASH_BYTES = 64;
 export default class UserModel extends BaseModel {
   static tableName = 'Users';
   static columns = [
-    { name: 'Id', definition: 'INT IDENTITY(1,1) PRIMARY KEY' },
-    { name: 'Username', definition: 'NVARCHAR(100) NOT NULL UNIQUE' },
-    { name: 'Email', definition: 'NVARCHAR(255) NOT NULL UNIQUE' },
-    { name: 'Salt', definition: 'NVARCHAR(64) NOT NULL' },
-    { name: 'PasswordHash', definition: 'NVARCHAR(256) NOT NULL' },
-    { name: 'CreatedAt', definition: 'DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()' },
+    { name: 'Id', type: 'id' },
+    { name: 'Username', type: 'string', length: 100, notNull: true, unique: true },
+    { name: 'Email', type: 'string', length: 255, notNull: true, unique: true },
+    { name: 'Salt', type: 'string', length: 64, notNull: true },
+    { name: 'PasswordHash', type: 'string', length: 256, notNull: true },
+    { name: 'CreatedAt', type: 'timestamp', notNull: true, default: 'now' },
   ];
 
   static hashPassword(password, salt) {
     return crypto.scryptSync(password, salt, HASH_BYTES).toString('hex');
   }
 
-  static async create(pool, { username, email, password }) {
+  static async create(provider, { username, email, password }) {
     const salt = crypto.randomBytes(SALT_BYTES).toString('hex');
     const passwordHash = this.hashPassword(password, salt);
 
-    const result = await pool.request()
-      .input('username', sql.NVarChar, username)
-      .input('email', sql.NVarChar, email)
-      .input('salt', sql.NVarChar, salt)
-      .input('passwordHash', sql.NVarChar, passwordHash)
-      .query(`INSERT INTO dbo.${this.tableName} (Username, Email, Salt, PasswordHash)
-              OUTPUT INSERTED.Id, INSERTED.Username, INSERTED.Email
-              VALUES (@username, @email, @salt, @passwordHash)`);
-
-    return result.recordset[0];
+    return provider.insertReturning(
+      this.tableName,
+      { Username: username, Email: email, Salt: salt, PasswordHash: passwordHash },
+      ['Id', 'Username', 'Email']
+    );
   }
 
-  static async findByUsernameOrEmail(pool, username, email) {
-    const result = await pool.request()
-      .input('username', sql.NVarChar, username)
-      .input('email', sql.NVarChar, email)
-      .query(`SELECT Id, Username, Email FROM dbo.${this.tableName} WHERE Username = @username OR Email = @email`);
+  static async findByUsernameOrEmail(provider, username, email) {
+    const { rows } = await provider.query(
+      `SELECT Id, Username, Email FROM ${provider.qualifyTable(this.tableName)} WHERE Username = @username OR Email = @email`,
+      { username, email }
+    );
 
-    return result.recordset[0] ?? null;
+    return rows[0] ?? null;
   }
 
-  static async verifyPassword(pool, username, password) {
-    const result = await pool.request()
-      .input('username', sql.NVarChar, username)
-      .query(`SELECT Id, Username, Email, Salt, PasswordHash FROM dbo.${this.tableName} WHERE Username = @username`);
+  static async verifyPassword(provider, username, password) {
+    const { rows } = await provider.query(
+      `SELECT Id, Username, Email, Salt, PasswordHash FROM ${provider.qualifyTable(this.tableName)} WHERE Username = @username`,
+      { username }
+    );
 
-    if (result.recordset.length === 0) {
+    if (rows.length === 0) {
       return null;
     }
 
-    const { Id, Username, Email, Salt, PasswordHash } = result.recordset[0];
+    const { Id, Username, Email, Salt, PasswordHash } = rows[0];
     if (this.hashPassword(password, Salt) !== PasswordHash) {
       return null;
     }
@@ -62,20 +57,20 @@ export default class UserModel extends BaseModel {
     return { Id, Username, Email };
   }
 
-  static async updatePassword(pool, username, newPassword) {
+  static async updatePassword(provider, username, newPassword) {
     const salt = crypto.randomBytes(SALT_BYTES).toString('hex');
     const passwordHash = this.hashPassword(newPassword, salt);
 
-    await pool.request()
-      .input('username', sql.NVarChar, username)
-      .input('salt', sql.NVarChar, salt)
-      .input('passwordHash', sql.NVarChar, passwordHash)
-      .query(`UPDATE dbo.${this.tableName} SET Salt = @salt, PasswordHash = @passwordHash WHERE Username = @username`);
+    await provider.query(
+      `UPDATE ${provider.qualifyTable(this.tableName)} SET Salt = @salt, PasswordHash = @passwordHash WHERE Username = @username`,
+      { username, salt, passwordHash }
+    );
   }
 
-  static async deleteByUsername(pool, username) {
-    await pool.request()
-      .input('username', sql.NVarChar, username)
-      .query(`DELETE FROM dbo.${this.tableName} WHERE Username = @username`);
+  static async deleteByUsername(provider, username) {
+    await provider.query(
+      `DELETE FROM ${provider.qualifyTable(this.tableName)} WHERE Username = @username`,
+      { username }
+    );
   }
 }

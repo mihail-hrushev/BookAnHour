@@ -1,27 +1,27 @@
-import sql from 'mssql/msnodesqlv8.js';
-import { config } from './config.js';
+import { createDatabaseProvider } from './providers/index.js';
 import models from './models/index.js';
 
-let pool;
+let provider;
 
-const ensureSchema = async (pool) => {
+const ensureSchema = async () => {
   for (const model of models) {
-    await model.ensureTable(pool);
+    await model.ensureTable(provider);
   }
 };
 
 const connectToDatabase = async () => {
   console.log('DB CONNECTION START');
   try {
-    pool = await sql.connect(config);
+    provider = createDatabaseProvider();
+    await provider.connect();
     console.log('Connected to the database!');
-    await ensureSchema(pool);
-    return pool;
+    await ensureSchema();
+    return provider;
   } catch (err) {
     console.error('Database connection failed:', err);
   }
 };
 
-export const getPool = () => pool;
+export const getDatabaseProvider = () => provider;
 
 export default connectToDatabase;

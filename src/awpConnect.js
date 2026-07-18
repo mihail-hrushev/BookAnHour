@@ -2,7 +2,7 @@ import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
-import connectToDatabase from './DAL/sqlBase.js';
+import connectToDatabase from './DAL/database.js';
 import userRouter from './Routers/userRouter.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));

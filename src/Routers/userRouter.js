@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import jwt from 'jsonwebtoken';
-import { getPool } from '../DAL/sqlBase.js';
+import { getDatabaseProvider } from '../DAL/database.js';
 import UserModel from '../DAL/models/UserModel.js';
 
 const JWT_EXPIRES_IN = '1h';
@@ -25,13 +25,13 @@ const requireAuth = (req, res, next) => {
   }
 };
 
-const withPool = (req, res) => {
-  const pool = getPool();
-  if (!pool) {
+const withProvider = (req, res) => {
+  const provider = getDatabaseProvider();
+  if (!provider) {
     res.status(503).json({ error: 'Database is not available' });
     return null;
   }
-  return pool;
+  return provider;
 };
 
 const router = Router();
@@ -45,15 +45,15 @@ router.post('/signup', async (req, res) => {
     return res.status(400).json({ error: `password must be at least ${MIN_PASSWORD_LENGTH} characters` });
   }
 
-  const pool = withPool(req, res);
-  if (!pool) return;
+  const provider = withProvider(req, res);
+  if (!provider) return;
 
-  const existing = await UserModel.findByUsernameOrEmail(pool, username, email);
+  const existing = await UserModel.findByUsernameOrEmail(provider, username, email);
   if (existing) {
     return res.status(409).json({ error: 'Username or email already in use' });
   }
 
-  const user = await UserModel.create(pool, { username, email, password });
+  const user = await UserModel.create(provider, { username, email, password });
   const token = signToken(user);
   res.status(201).json({ token, user: toPublicUser(user) });
 });
@@ -64,10 +64,10 @@ router.post('/login', async (req, res) => {
     return res.status(400).json({ error: 'username and password are required' });
   }
 
-  const pool = withPool(req, res);
-  if (!pool) return;
+  const provider = withProvider(req, res);
+  if (!provider) return;
 
-  const user = await UserModel.verifyPassword(pool, username, password);
+  const user = await UserModel.verifyPassword(provider, username, password);
   if (!user) {
     return res.status(401).json({ error: 'Invalid username or password' });
   }
@@ -85,23 +85,23 @@ router.post('/reset-password', requireAuth, async (req, res) => {
     return res.status(400).json({ error: `newPassword must be at least ${MIN_PASSWORD_LENGTH} characters` });
   }
 
-  const pool = withPool(req, res);
-  if (!pool) return;
+  const provider = withProvider(req, res);
+  if (!provider) return;
 
-  const user = await UserModel.verifyPassword(pool, req.user.username, currentPassword);
+  const user = await UserModel.verifyPassword(provider, req.user.username, currentPassword);
   if (!user) {
     return res.status(401).json({ error: 'Current password is incorrect' });
   }
 
-  await UserModel.updatePassword(pool, req.user.username, newPassword);
+  await UserModel.updatePassword(provider, req.user.username, newPassword);
   res.status(204).send();
 });
 
 router.delete('/me', requireAuth, async (req, res) => {
-  const pool = withPool(req, res);
-  if (!pool) return;
+  const provider = withProvider(req, res);
+  if (!provider) return;
 
-  await UserModel.deleteByUsername(pool, req.user.username);
+  await UserModel.deleteByUsername(provider, req.user.username);
   res.status(204).send();
 });
 
