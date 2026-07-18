@@ -33,4 +33,21 @@ export default class BookingLogModel extends BaseModel {
     );
     return rows;
   }
+
+  static async findByCustomerId(provider, customerId) {
+    const { rows } = await provider.query(
+      `SELECT bl.Id, bl.Action, bl.CreatedAt,
+              actor.Username AS ActorUsername,
+              cust.Username AS CustomerUsername,
+              b.BookingDate, b.StartHour, b.EndHour
+       FROM ${provider.qualifyTable(this.tableName)} bl
+       JOIN ${provider.qualifyTable('Bookings')} b ON b.Id = bl.BookingId
+       JOIN ${provider.qualifyTable('Users')} actor ON actor.Id = bl.ActorId
+       JOIN ${provider.qualifyTable('Users')} cust ON cust.Id = b.CustomerId
+       WHERE b.CustomerId = @customerId
+       ORDER BY bl.CreatedAt DESC`,
+      { customerId }
+    );
+    return rows;
+  }
 }

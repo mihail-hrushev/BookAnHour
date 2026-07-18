@@ -182,13 +182,19 @@ td.hour .bookedBy {
     margin-top: 16px;
     text-align: right;
 }
-#ownerLink a {
+#logsLink {
+    margin-top: 8px;
+    text-align: right;
+}
+#ownerLink a,
+#logsLink a {
     color: var(--navy-800);
     text-decoration: none;
     font-weight: 600;
     font-size: 0.9rem;
 }
-#ownerLink a:hover {
+#ownerLink a:hover,
+#logsLink a:hover {
     text-decoration: underline;
 }
 
@@ -244,3 +250,196 @@ td.hour .bookedBy {
 #cancelConfirmBtn:hover {
     background: #9c3c24;
 }
+
+#resetPasswordModalOverlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 29, 51, 0.45);
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+}
+#resetPasswordModal {
+    background: #fff;
+    border-radius: 12px;
+    padding: 24px;
+    max-width: 320px;
+    width: 90%;
+    box-shadow: 0 12px 32px rgba(15, 29, 51, 0.3);
+}
+#resetPasswordModal h3 {
+    margin: 0 0 12px;
+    color: var(--navy-950);
+}
+#resetPasswordModal p {
+    margin: 0 0 8px;
+    color: var(--navy-950);
+    font-size: 0.9rem;
+}
+#resetPasswordValue {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 8px 10px;
+    border: 1px solid var(--navy-300);
+    border-radius: 8px;
+    font-family: monospace;
+    font-size: 1rem;
+    margin-bottom: 10px;
+}
+#resetPasswordError {
+    color: #b5482c;
+    font-size: 0.85rem;
+    min-height: 1.2em;
+    margin-bottom: 8px;
+}
+#resetPasswordActions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+#resetPasswordActions button {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 0.85rem;
+}
+#resetPasswordSaveBtn {
+    background: var(--navy-800);
+    color: var(--cream);
+}
+#resetPasswordSaveBtn:hover {
+    background: var(--navy-950);
+}
+#resetPasswordCancelBtn {
+    background: var(--navy-100);
+    color: var(--navy-800);
+}
+#resetPasswordCancelBtn:hover {
+    background: var(--navy-300);
+}
+.resetPasswordBtn {
+    padding: 4px 10px;
+    border: none;
+    border-radius: 6px;
+    background: var(--navy-100);
+    color: var(--navy-800);
+    font-weight: 600;
+    font-size: 0.8rem;
+    cursor: pointer;
+}
+.resetPasswordBtn:hover {
+    background: var(--navy-300);
+}
+
+#backLink {
+    display: block;
+    margin-bottom: 16px;
+    color: var(--navy-800);
+    font-weight: 600;
+    text-decoration: none;
+    font-size: 0.9rem;
+}
+#backLink:hover {
+    text-decoration: underline;
+}
+#errorMsg {
+    color: #b5482c;
+    font-size: 0.85rem;
+    min-height: 1.2em;
+}
+
+#authView {
+    max-width: 380px;
+    margin: 70px auto;
+}
+#authView header {
+    justify-content: center;
+    text-align: center;
+}
+#authForm {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    background: #fff;
+    padding: 28px 24px;
+    border-radius: 14px;
+    box-shadow: 0 2px 10px rgba(22, 48, 79, 0.08);
+}
+#authForm input {
+    width: 100%;
+    padding: 11px 14px;
+    border: 1px solid var(--navy-300);
+    border-radius: 8px;
+    font-size: 0.95rem;
+    color: var(--navy-950);
+    background: var(--navy-100);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+#authForm input::placeholder {
+    color: var(--navy-500);
+}
+#authForm input:focus {
+    outline: none;
+    background: #fff;
+    border-color: var(--navy-500);
+    box-shadow: 0 0 0 3px rgba(61, 110, 165, 0.18);
+}
+#authView #errorMsg {
+    text-align: center;
+}
+#authForm button {
+    width: 100%;
+    padding: 11px 16px;
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.15s ease;
+}
+#signupBtn {
+    background: var(--amber);
+    color: var(--navy-950);
+}
+#signupBtn:hover {
+    background: #e6a05a;
+    transform: translateY(-1px);
+}
+#loginBtn {
+    background: var(--navy-800);
+    color: var(--cream);
+}
+#loginBtn:hover {
+    background: var(--navy-700);
+    transform: translateY(-1px);
+}
+#authForm #forgotLink {
+    display: block;
+    text-align: center;
+    font-size: 0.82rem;
+    color: var(--navy-500);
+    text-decoration: none;
+}
+#authForm #forgotLink:hover {
+    text-decoration: underline;
+    color: var(--navy-700);
+}
+
+table.listTable th,
+table.listTable td {
+    text-align: left;
+    padding: 8px 10px;
+}
+table.listTable td {
+    color: var(--navy-950);
+    background: #fff;
+}
+
+.action-Booked { color: var(--navy-700); }
+.action-Approved { color: #2c7a2c; }
+.action-Rejected { color: #b5482c; }
+.action-CancelledFromPending,
+.action-CancelledFromApproved { color: var(--amber); }

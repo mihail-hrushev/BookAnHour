@@ -13,7 +13,7 @@
         <div id="errorMsg"></div>
         <table id="usersTable">
             <thead>
-                <tr><th>Username</th><th>Email</th><th>Role</th><th>Registered</th></tr>
+                <tr><th>Username</th><th>Email</th><th>Role</th><th>Registered</th><th></th></tr>
             </thead>
             <tbody id="usersBody"></tbody>
         </table>
@@ -29,6 +29,19 @@
             </table>
         </div>
 
+        <div id="resetPasswordModalOverlay" style="display: none;">
+            <div id="resetPasswordModal">
+                <h3>Reset password</h3>
+                <p>New password for <strong id="resetPasswordUsername"></strong>:</p>
+                <input id="resetPasswordValue" type="text" readonly />
+                <div id="resetPasswordError"></div>
+                <div id="resetPasswordActions">
+                    <button id="resetPasswordSaveBtn">Save</button>
+                    <button id="resetPasswordCancelBtn">Cancel</button>
+                </div>
+            </div>
+        </div>
+
         <script>
             const token = localStorage.getItem('jwtToken');
             if (!token) {
@@ -41,6 +54,14 @@
             const detailName = document.getElementById('detailName');
             const detailMeta = document.getElementById('detailMeta');
             const bookingsBody = document.getElementById('bookingsBody');
+
+            const resetPasswordModalOverlay = document.getElementById('resetPasswordModalOverlay');
+            const resetPasswordUsername = document.getElementById('resetPasswordUsername');
+            const resetPasswordValue = document.getElementById('resetPasswordValue');
+            const resetPasswordError = document.getElementById('resetPasswordError');
+            const resetPasswordSaveBtn = document.getElementById('resetPasswordSaveBtn');
+            const resetPasswordCancelBtn = document.getElementById('resetPasswordCancelBtn');
+            let resetPasswordUserId = null;
 
             const setError = (message) => {
                 errorMsg.textContent = message || '';
@@ -77,8 +98,13 @@
                         <td>${escapeHtml(u.email)}</td>
                         <td>${escapeHtml(u.role)}</td>
                         <td>${formatDateTime(u.registeredAt)}</td>
+                        <td><button class="resetPasswordBtn" type="button">Reset</button></td>
                     `;
                     row.addEventListener('click', () => loadUserDetail(u.id));
+                    row.querySelector('.resetPasswordBtn').addEventListener('click', (event) => {
+                        event.stopPropagation();
+                        openResetPasswordModal(u.id, u.username);
+                    });
                     usersBody.appendChild(row);
                 }
             };
@@ -122,6 +148,53 @@
 
                 detail.style.display = 'block';
             };
+
+            const PASSWORD_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+            const generateRandomPassword = (length = 10) => {
+                const values = new Uint32Array(length);
+                crypto.getRandomValues(values);
+                return Array.from(values, (v) => PASSWORD_CHARS[v % PASSWORD_CHARS.length]).join('');
+            };
+
+            const openResetPasswordModal = (id, username) => {
+                resetPasswordUserId = id;
+                resetPasswordUsername.textContent = username;
+                resetPasswordValue.value = generateRandomPassword();
+                resetPasswordError.textContent = '';
+                resetPasswordModalOverlay.style.display = 'flex';
+            };
+
+            const closeResetPasswordModal = () => {
+                resetPasswordModalOverlay.style.display = 'none';
+                resetPasswordUserId = null;
+            };
+
+            resetPasswordCancelBtn.addEventListener('click', closeResetPasswordModal);
+
+            resetPasswordSaveBtn.addEventListener('click', async () => {
+                if (!resetPasswordUserId) return;
+                resetPasswordError.textContent = '';
+                const response = await fetch(`/api/user/users/${resetPasswordUserId}/reset-password`, {
+                    method: 'POST',
+                    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ newPassword: resetPasswordValue.value }),
+                });
+                if (response.status === 401) {
+                    localStorage.removeItem('jwtToken');
+                    window.location.href = 'login.html';
+                    return;
+                }
+                if (response.status === 403) {
+                    window.location.href = 'index.html';
+                    return;
+                }
+                if (!response.ok) {
+                    const data = await response.json().catch(() => ({}));
+                    resetPasswordError.textContent = data.error || 'Something went wrong';
+                    return;
+                }
+                closeResetPasswordModal();
+            });
 
             loadUsers();
         </script>

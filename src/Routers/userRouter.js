@@ -135,4 +135,22 @@ router.get('/users/:id', requireAuth, requireRole('owner'), async (req, res) => 
   });
 });
 
+router.post('/users/:id/reset-password', requireAuth, requireRole('owner'), async (req, res) => {
+  const { newPassword } = req.body || {};
+  if (!newPassword || newPassword.length < MIN_PASSWORD_LENGTH) {
+    return res.status(400).json({ error: `newPassword must be at least ${MIN_PASSWORD_LENGTH} characters` });
+  }
+
+  const provider = withProvider(req, res);
+  if (!provider) return;
+
+  const user = await UserModel.findById(provider, req.params.id);
+  if (!user) {
+    return res.status(404).json({ error: 'User not found' });
+  }
+
+  await UserModel.updatePassword(provider, user.Username, newPassword);
+  res.status(204).send();
+});
+
 export default router;

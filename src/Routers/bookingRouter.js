@@ -152,11 +152,14 @@ router.post('/:id/reject', requireAuth, requireRole('owner'), async (req, res) =
   res.status(204).send();
 });
 
-router.get('/logs', requireAuth, requireRole('owner'), async (req, res) => {
+router.get('/logs', requireAuth, async (req, res) => {
   const provider = withProvider(req, res);
   if (!provider) return;
 
-  const logs = await BookingLogModel.listAll(provider);
+  const logs =
+    req.user.role === 'owner'
+      ? await BookingLogModel.listAll(provider)
+      : await BookingLogModel.findByCustomerId(provider, Number(req.user.sub));
   res.json(
     logs.map((l) => ({
       id: l.Id,
