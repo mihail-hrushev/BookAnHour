@@ -1,9 +1,13 @@
+import dotenv from 'dotenv';
+
+dotenv.config({ quiet: true });
+
 export const config = {
-  server: 'QA002VS0009.TP.TPNET.INTRA',
-  database: 'QA002_NFS_AWP_P01_SQL',
-  driver: 'ODBC Driver 18 for SQL Server',
+  server: process.env.DB_SERVER,
+  database: process.env.DB_DATABASE,
+  driver: process.env.DB_DRIVER,
   options: {
-    trustedConnection: true, // Windows Integrated Auth
-    trustServerCertificate: true,
+    trustedConnection: process.env.DB_TRUSTED_CONNECTION === 'true', // Windows Integrated Auth
+    trustServerCertificate: process.env.DB_TRUST_SERVER_CERTIFICATE === 'true',
   },
 };

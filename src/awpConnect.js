@@ -7,9 +7,9 @@ export default class AwpConnect{
 
     constructor(){
         //this.express = require('express');
-        this.express = express(); 
-        this.port = 3000;
-        this.Initialize(); 
+        this.express = express();
+        this.port = process.env.PORT || 3000;
+        this.Initialize();
     }
 
     Initialize(){
@@ -21,8 +21,8 @@ export default class AwpConnect{
     });
     
     // Start the server
-        this.express.listen(3000, () => {
-            console.log('Server is running on http://localhost:3000');
+        this.express.listen(this.port, () => {
+            console.log('Server is running on http://localhost:' + this.port);
         });
     }; 
 
