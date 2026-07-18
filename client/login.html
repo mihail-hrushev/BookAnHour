@@ -1,0 +1,107 @@
+<html>
+    <head>
+        <meta charset="utf-8" />
+        <title>AWP Connect - Log in</title>
+        <style>
+            body {
+                font-family: sans-serif;
+                max-width: 320px;
+                margin: 80px auto;
+            }
+            h1 {
+                font-size: 1.4rem;
+            }
+            form {
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+            }
+            input, button {
+                font-size: 1rem;
+                padding: 8px;
+            }
+            #loginBtn {
+                background: none;
+                border: 1px solid #888;
+            }
+            #forgotLink {
+                font-size: 0.85rem;
+                text-align: center;
+            }
+            #errorMsg {
+                color: #c00;
+                font-size: 0.85rem;
+                min-height: 1.2em;
+            }
+        </style>
+    </head>
+    <body>
+        <div id="authView">
+            <h1>Sign up</h1>
+            <form id="authForm">
+                <input id="email" type="email" placeholder="Email" required />
+                <input id="password" type="password" placeholder="Password" required />
+                <div id="errorMsg"></div>
+                <button id="signupBtn" type="submit">Sign up</button>
+                <button id="loginBtn" type="button">Log in</button>
+                <a id="forgotLink" href="#">Do not remember password?</a>
+            </form>
+        </div>
+
+        <script>
+            const authForm = document.getElementById('authForm');
+            const emailInput = document.getElementById('email');
+            const passwordInput = document.getElementById('password');
+            const errorMsg = document.getElementById('errorMsg');
+            const loginBtn = document.getElementById('loginBtn');
+            const forgotLink = document.getElementById('forgotLink');
+
+            const setError = (message) => {
+                errorMsg.textContent = message || '';
+            };
+
+            const submitAuth = async (path) => {
+                setError('');
+                const email = emailInput.value.trim();
+                const password = passwordInput.value;
+                if (!email || !password) {
+                    setError('Email and password are required');
+                    return;
+                }
+
+                try {
+                    const response = await fetch(`/api/user/${path}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ username: email, email, password }),
+                    });
+                    const data = await response.json();
+                    if (!response.ok) {
+                        setError(data.error || 'Something went wrong');
+                        return;
+                    }
+                    localStorage.setItem('jwtToken', data.token);
+                    window.location.href = 'index.html';
+                } catch {
+                    setError('Network error, please try again');
+                }
+            };
+
+            authForm.addEventListener('submit', (event) => {
+                event.preventDefault();
+                submitAuth('signup');
+            });
+
+            loginBtn.addEventListener('click', () => submitAuth('login'));
+
+            forgotLink.addEventListener('click', (event) => {
+                event.preventDefault();
+                setError('Please contact an administrator to reset your password');
+            });
+
+            if (localStorage.getItem('jwtToken')) {
+                window.location.href = 'index.html';
+            }
+        </script>
+    </body>
+</html>
