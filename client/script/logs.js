@@ -75,4 +75,58 @@ const loadLogs = async () => {
     }
 };
 
+const MIN_NEW_PASSWORD_LENGTH = 10;
+
+const resetPasswordBtn = document.getElementById('resetPasswordBtn');
+const resetPasswordModalOverlay = document.getElementById('resetPasswordModalOverlay');
+const oldPasswordInput = document.getElementById('oldPasswordInput');
+const newPasswordInput = document.getElementById('newPasswordInput');
+const confirmPasswordInput = document.getElementById('confirmPasswordInput');
+const resetPasswordError = document.getElementById('resetPasswordError');
+const resetPasswordSaveBtn = document.getElementById('resetPasswordSaveBtn');
+const resetPasswordCancelBtn = document.getElementById('resetPasswordCancelBtn');
+
+const openResetPasswordModal = () => {
+    oldPasswordInput.value = '';
+    newPasswordInput.value = '';
+    confirmPasswordInput.value = '';
+    resetPasswordError.textContent = '';
+    resetPasswordModalOverlay.style.display = 'flex';
+};
+
+const closeResetPasswordModal = () => {
+    resetPasswordModalOverlay.style.display = 'none';
+};
+
+resetPasswordBtn.addEventListener('click', openResetPasswordModal);
+resetPasswordCancelBtn.addEventListener('click', closeResetPasswordModal);
+
+resetPasswordSaveBtn.addEventListener('click', async () => {
+    const oldPassword = oldPasswordInput.value;
+    const newPassword = newPasswordInput.value;
+    const confirmPassword = confirmPasswordInput.value;
+
+    if (newPassword !== confirmPassword) {
+        resetPasswordError.textContent = 'New passwords do not match';
+        return;
+    }
+    if (newPassword.length < MIN_NEW_PASSWORD_LENGTH) {
+        resetPasswordError.textContent = `New password must be at least ${MIN_NEW_PASSWORD_LENGTH} characters`;
+        return;
+    }
+
+    resetPasswordError.textContent = '';
+    const response = await fetch('/api/user/reset-password', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ currentPassword: oldPassword, newPassword }),
+    });
+    if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        resetPasswordError.textContent = data.error || 'Something went wrong';
+        return;
+    }
+    closeResetPasswordModal();
+});
+
 loadLogs();

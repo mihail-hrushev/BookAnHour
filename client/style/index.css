@@ -43,7 +43,7 @@ header h1 {
     letter-spacing: 0.02em;
 }
 
-#authBtn {
+:is(#authBtn, #resetPasswordBtn) {
     font-size: 0.85rem;
     padding: 9px 18px;
     background: var(--amber);
@@ -54,7 +54,7 @@ header h1 {
     cursor: pointer;
     transition: background 0.15s ease, transform 0.15s ease;
 }
-#authBtn:hover {
+:is(#authBtn, #resetPasswordBtn):hover {
     background: #e6a05a;
     transform: translateY(-1px);
 }
@@ -320,19 +320,25 @@ td.hour .bookedBy {
 #resetPasswordCancelBtn:hover {
     background: var(--navy-300);
 }
-.resetPasswordBtn {
-    padding: 4px 10px;
-    border: none;
-    border-radius: 6px;
-    background: var(--navy-100);
+
+
+.modalField {
+    display: block;
+    margin-bottom: 10px;
+    font-size: 0.85rem;
     color: var(--navy-800);
-    font-weight: 600;
-    font-size: 0.8rem;
-    cursor: pointer;
 }
-.resetPasswordBtn:hover {
-    background: var(--navy-300);
+.modalField input {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    margin-top: 4px;
+    padding: 8px 10px;
+    border: 1px solid var(--navy-300);
+    border-radius: 8px;
+    font-size: 0.95rem;
 }
+
 
 #backLink {
     display: block;

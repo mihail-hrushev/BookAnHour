@@ -7,9 +7,11 @@
     <body>
         <header>
             <h1 id="pageTitle">Activity log</h1>
+            <button id="resetPasswordBtn" type="button">Reset password</button>
         </header>
 
         <a id="backLink" href="index.html">&laquo; Back to schedule</a>
+        
         <div id="errorMsg"></div>
         <table id="logsTable" class="listTable">
             <thead>
@@ -24,6 +26,26 @@
             </thead>
             <tbody id="logsBody"></tbody>
         </table>
+
+        <div id="resetPasswordModalOverlay" style="display: none;">
+            <div id="resetPasswordModal">
+                <h3>Reset password</h3>
+                <label class="modalField">Old password
+                    <input id="oldPasswordInput" type="password" autocomplete="current-password" />
+                </label>
+                <label class="modalField">New password
+                    <input id="newPasswordInput" type="password" autocomplete="new-password" />
+                </label>
+                <label class="modalField">Confirm new password
+                    <input id="confirmPasswordInput" type="password" autocomplete="new-password" />
+                </label>
+                <div id="resetPasswordError"></div>
+                <div id="resetPasswordActions">
+                    <button id="resetPasswordSaveBtn">Update</button>
+                    <button id="resetPasswordCancelBtn">Cancel</button>
+                </div>
+            </div>
+        </div>
 
         <script src="script/logs.js"></script>
     </body>
