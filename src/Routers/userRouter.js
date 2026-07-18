@@ -2,7 +2,8 @@ import { Router } from 'express';
 import jwt from 'jsonwebtoken';
 import { getDatabaseProvider } from '../DAL/database.js';
 import UserModel from '../DAL/models/UserModel.js';
-import { requireAuth } from './authMiddleware.js';
+import BookingModel from '../DAL/models/BookingModel.js';
+import { requireAuth, requireRole } from './authMiddleware.js';
 
 const JWT_EXPIRES_IN = '1h';
 const MIN_PASSWORD_LENGTH = 8;
@@ -90,6 +91,48 @@ router.delete('/me', requireAuth, async (req, res) => {
 
   await UserModel.deleteByUsername(provider, req.user.username);
   res.status(204).send();
+});
+
+router.get('/users', requireAuth, requireRole('owner'), async (req, res) => {
+  const provider = withProvider(req, res);
+  if (!provider) return;
+
+  const users = await UserModel.listAll(provider);
+  res.json(
+    users.map((u) => ({
+      id: u.Id,
+      username: u.Username,
+      email: u.Email,
+      role: u.Role,
+      registeredAt: u.CreatedAt,
+    }))
+  );
+});
+
+router.get('/users/:id', requireAuth, requireRole('owner'), async (req, res) => {
+  const provider = withProvider(req, res);
+  if (!provider) return;
+
+  const user = await UserModel.findById(provider, req.params.id);
+  if (!user) {
+    return res.status(404).json({ error: 'User not found' });
+  }
+
+  const bookings = await BookingModel.findByCustomerId(provider, user.Id);
+  res.json({
+    id: user.Id,
+    username: user.Username,
+    email: user.Email,
+    role: user.Role,
+    registeredAt: user.CreatedAt,
+    bookings: bookings.map((b) => ({
+      id: b.Id,
+      date: b.BookingDate instanceof Date ? b.BookingDate.toISOString().slice(0, 10) : String(b.BookingDate).slice(0, 10),
+      startHour: b.StartHour,
+      endHour: b.EndHour,
+      status: b.Status,
+    })),
+  });
 });
 
 export default router;

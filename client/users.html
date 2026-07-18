@@ -1,0 +1,181 @@
+<html>
+    <head>
+        <meta charset="utf-8" />
+        <title>AWP Connect - Users</title>
+        <style>
+            body {
+                font-family: sans-serif;
+                max-width: 720px;
+                margin: 40px auto;
+                padding: 0 16px;
+            }
+            header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 24px;
+            }
+            table {
+                border-collapse: collapse;
+                width: 100%;
+            }
+            th, td {
+                border: 1px solid #ddd;
+                padding: 8px;
+                text-align: left;
+            }
+            tbody tr {
+                cursor: pointer;
+            }
+            tbody tr:hover {
+                background: #f5f5f5;
+            }
+            #errorMsg {
+                color: #c00;
+                font-size: 0.85rem;
+                min-height: 1.2em;
+            }
+            #backLink {
+                display: block;
+                margin-bottom: 16px;
+            }
+            #detail {
+                display: none;
+                margin-top: 24px;
+            }
+            #detail h2 {
+                margin-bottom: 4px;
+            }
+            #detailMeta {
+                color: #555;
+                margin-bottom: 12px;
+                font-size: 0.9rem;
+            }
+            .status-Pending { color: #b5822c; }
+            .status-Approved { color: #2c7a2c; }
+            .status-Rejected { color: #c00; }
+        </style>
+    </head>
+    <body>
+        <header>
+            <h1>Users</h1>
+        </header>
+
+        <a id="backLink" href="index.html">&laquo; Back to schedule</a>
+        <div id="errorMsg"></div>
+        <table id="usersTable">
+            <thead>
+                <tr><th>Username</th><th>Email</th><th>Role</th><th>Registered</th></tr>
+            </thead>
+            <tbody id="usersBody"></tbody>
+        </table>
+
+        <div id="detail">
+            <h2 id="detailName"></h2>
+            <div id="detailMeta"></div>
+            <table id="bookingsTable">
+                <thead>
+                    <tr><th>Date</th><th>Hours</th><th>Status</th></tr>
+                </thead>
+                <tbody id="bookingsBody"></tbody>
+            </table>
+        </div>
+
+        <script>
+            const token = localStorage.getItem('jwtToken');
+            if (!token) {
+                window.location.href = 'login.html';
+            }
+
+            const usersBody = document.getElementById('usersBody');
+            const errorMsg = document.getElementById('errorMsg');
+            const detail = document.getElementById('detail');
+            const detailName = document.getElementById('detailName');
+            const detailMeta = document.getElementById('detailMeta');
+            const bookingsBody = document.getElementById('bookingsBody');
+
+            const setError = (message) => {
+                errorMsg.textContent = message || '';
+            };
+
+            const pad = (n) => String(n).padStart(2, '0');
+            const formatDateTime = (iso) => new Date(iso).toLocaleString();
+
+            const escapeHtml = (value) =>
+                String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+            const authedFetch = (url) => fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+
+            const loadUsers = async () => {
+                setError('');
+                const response = await authedFetch('/api/user/users');
+                if (response.status === 401) {
+                    localStorage.removeItem('jwtToken');
+                    window.location.href = 'login.html';
+                    return;
+                }
+                if (response.status === 403) {
+                    window.location.href = 'index.html';
+                    return;
+                }
+                const users = await response.json();
+
+                usersBody.innerHTML = '';
+                for (const u of users) {
+                    const row = document.createElement('tr');
+                    row.dataset.id = u.id;
+                    row.innerHTML = `
+                        <td>${escapeHtml(u.username)}</td>
+                        <td>${escapeHtml(u.email)}</td>
+                        <td>${escapeHtml(u.role)}</td>
+                        <td>${formatDateTime(u.registeredAt)}</td>
+                    `;
+                    row.addEventListener('click', () => loadUserDetail(u.id));
+                    usersBody.appendChild(row);
+                }
+            };
+
+            const loadUserDetail = async (id) => {
+                setError('');
+                const response = await authedFetch(`/api/user/users/${id}`);
+                if (response.status === 401) {
+                    localStorage.removeItem('jwtToken');
+                    window.location.href = 'login.html';
+                    return;
+                }
+                if (response.status === 403) {
+                    window.location.href = 'index.html';
+                    return;
+                }
+                if (!response.ok) {
+                    const data = await response.json().catch(() => ({}));
+                    setError(data.error || 'Something went wrong');
+                    return;
+                }
+                const user = await response.json();
+
+                detailName.textContent = user.username;
+                detailMeta.textContent = `${user.email} · ${user.role} · registered ${formatDateTime(user.registeredAt)}`;
+
+                bookingsBody.innerHTML = '';
+                if (user.bookings.length === 0) {
+                    bookingsBody.innerHTML = '<tr><td colspan="3">No bookings yet.</td></tr>';
+                } else {
+                    for (const b of user.bookings) {
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td>${b.date}</td>
+                            <td>${pad(b.startHour)}:00 - ${pad(b.endHour)}:00</td>
+                            <td class="status-${b.status}">${b.status}</td>
+                        `;
+                        bookingsBody.appendChild(row);
+                    }
+                }
+
+                detail.style.display = 'block';
+            };
+
+            loadUsers();
+        </script>
+    </body>
+</html>

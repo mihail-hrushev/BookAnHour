@@ -8,6 +8,7 @@
   "main": "app.js",
   "scripts": {
     "start": "node app.js",
+    "nodemon": "nodemon app.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "dependencies": {
@@ -16,5 +17,8 @@
     "jsonwebtoken": "^9.0.3",
     "msnodesqlv8": "^5.2.2",
     "mssql": "^12.6.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
   }
 }

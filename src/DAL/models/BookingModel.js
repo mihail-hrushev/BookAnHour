@@ -51,6 +51,17 @@ export default class BookingModel extends BaseModel {
     return rows;
   }
 
+  static async findByCustomerId(provider, customerId) {
+    const { rows } = await provider.query(
+      `SELECT Id, BookingDate, StartHour, EndHour, Status, CreatedAt
+       FROM ${provider.qualifyTable(this.tableName)}
+       WHERE CustomerId = @customerId
+       ORDER BY BookingDate DESC, StartHour ASC`,
+      { customerId }
+    );
+    return rows;
+  }
+
   static async findById(provider, id) {
     const { rows } = await provider.query(
       `SELECT * FROM ${provider.qualifyTable(this.tableName)} WHERE Id = @id`,

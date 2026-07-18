@@ -101,6 +101,25 @@ router.get('/pending', requireAuth, requireRole('owner'), async (req, res) => {
   );
 });
 
+router.post('/:id/cancel', requireAuth, async (req, res) => {
+  const provider = withProvider(req, res);
+  if (!provider) return;
+
+  const booking = await BookingModel.findById(provider, req.params.id);
+  if (!booking) {
+    return res.status(404).json({ error: 'Booking not found' });
+  }
+  if (booking.CustomerId !== Number(req.user.sub)) {
+    return res.status(403).json({ error: 'You can only cancel your own bookings' });
+  }
+  if (!['Pending', 'Approved'].includes(booking.Status)) {
+    return res.status(409).json({ error: 'Booking cannot be cancelled' });
+  }
+
+  await BookingModel.setStatus(provider, req.params.id, 'Cancelled');
+  res.status(204).send();
+});
+
 router.post('/:id/approve', requireAuth, requireRole('owner'), async (req, res) => {
   const provider = withProvider(req, res);
   if (!provider) return;

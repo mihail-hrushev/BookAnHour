@@ -58,6 +58,22 @@ export default class UserModel extends BaseModel {
     return { Id, Username, Email, Role };
   }
 
+  static async listAll(provider) {
+    const { rows } = await provider.query(
+      `SELECT Id, Username, Email, Role, CreatedAt FROM ${provider.qualifyTable(this.tableName)} ORDER BY CreatedAt DESC`,
+      {}
+    );
+    return rows;
+  }
+
+  static async findById(provider, id) {
+    const { rows } = await provider.query(
+      `SELECT Id, Username, Email, Role, CreatedAt FROM ${provider.qualifyTable(this.tableName)} WHERE Id = @id`,
+      { id }
+    );
+    return rows[0] ?? null;
+  }
+
   static async updatePassword(provider, username, newPassword) {
     const salt = crypto.randomBytes(SALT_BYTES).toString('hex');
     const passwordHash = this.hashPassword(newPassword, salt);
