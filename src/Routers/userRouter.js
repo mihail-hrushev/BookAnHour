@@ -1,12 +1,19 @@
 import { Router } from 'express';
 import jwt from 'jsonwebtoken';
+import crypto from 'node:crypto';
 import { getDatabaseProvider } from '../DAL/database.js';
 import UserModel from '../DAL/models/UserModel.js';
 import BookingModel from '../DAL/models/BookingModel.js';
+import PasswordResetTokenModel from '../DAL/models/PasswordResetTokenModel.js';
 import { requireAuth, requireRole } from './authMiddleware.js';
+import { sendPasswordResetEmail } from '../Services/mailer.js';
 
 const JWT_EXPIRES_IN = '1h';
 const MIN_PASSWORD_LENGTH = 8;
+const RESET_TOKEN_BYTES = 32;
+const RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
+
+const hashResetToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
 
 const signToken = (user) =>
   jwt.sign({ username: user.Username, role: user.Role }, process.env.JWT_SECRET, { subject: String(user.Id), expiresIn: JWT_EXPIRES_IN });
@@ -82,6 +89,59 @@ router.post('/reset-password', requireAuth, async (req, res) => {
   }
 
   await UserModel.updatePassword(provider, req.user.username, newPassword);
+  res.status(204).send();
+});
+
+router.post('/forgot-password', async (req, res) => {
+  const { email } = req.body || {};
+  if (!email) {
+    return res.status(400).json({ error: 'email is required' });
+  }
+
+  const provider = withProvider(req, res);
+  if (!provider) return;
+
+  const user = await UserModel.findByEmail(provider, email);
+  if (user) {
+    const token = crypto.randomBytes(RESET_TOKEN_BYTES).toString('hex');
+    const tokenHash = hashResetToken(token);
+    const expiresAt = new Date(Date.now() + RESET_TOKEN_TTL_MS);
+    await PasswordResetTokenModel.create(provider, { userId: user.Id, tokenHash, expiresAt });
+
+    const resetLink = `${process.env.APP_BASE_URL}/reset-password.html?token=${token}`;
+    try {
+      await sendPasswordResetEmail(user.Email, resetLink);
+    } catch (err) {
+      console.error('Failed to send password reset email:', err);
+    }
+  }
+
+  // Respond identically whether or not the email is registered, so this endpoint can't be used to enumerate accounts.
+  res.json({ message: 'If that email is registered, a password reset link has been sent.' });
+});
+
+router.post('/reset-password/:token', async (req, res) => {
+  const { newPassword } = req.body || {};
+  if (!newPassword || newPassword.length < MIN_PASSWORD_LENGTH) {
+    return res.status(400).json({ error: `newPassword must be at least ${MIN_PASSWORD_LENGTH} characters` });
+  }
+
+  const provider = withProvider(req, res);
+  if (!provider) return;
+
+  const tokenHash = hashResetToken(req.params.token);
+  const record = await PasswordResetTokenModel.findValidByHash(provider, tokenHash, new Date());
+  if (!record) {
+    return res.status(400).json({ error: 'Reset link is invalid or has expired' });
+  }
+
+  const user = await UserModel.findById(provider, record.UserId);
+  if (!user) {
+    return res.status(400).json({ error: 'Reset link is invalid or has expired' });
+  }
+
+  await UserModel.updatePassword(provider, user.Username, newPassword);
+  await PasswordResetTokenModel.markUsed(provider, record.Id, new Date());
   res.status(204).send();
 });
 

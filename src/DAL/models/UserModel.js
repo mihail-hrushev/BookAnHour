@@ -66,6 +66,14 @@ export default class UserModel extends BaseModel {
     return rows;
   }
 
+  static async findByEmail(provider, email) {
+    const { rows } = await provider.query(
+      `SELECT Id, Username, Email, Role FROM ${provider.qualifyTable(this.tableName)} WHERE Email = @email`,
+      { email }
+    );
+    return rows[0] ?? null;
+  }
+
   static async findById(provider, id) {
     const { rows } = await provider.query(
       `SELECT Id, Username, Email, Role, CreatedAt FROM ${provider.qualifyTable(this.tableName)} WHERE Id = @id`,

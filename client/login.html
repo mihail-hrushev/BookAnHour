@@ -65,9 +65,25 @@
 
             loginBtn.addEventListener('click', () => submitAuth('login'));
 
-            forgotLink.addEventListener('click', (event) => {
+            forgotLink.addEventListener('click', async (event) => {
                 event.preventDefault();
-                setError('Please contact an administrator to reset your password');
+                setError('');
+                const email = emailInput.value.trim();
+                if (!email) {
+                    setError('Enter your email above, then click "Do not remember password?"');
+                    return;
+                }
+
+                try {
+                    await fetch('/api/user/forgot-password', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ email }),
+                    });
+                } catch {
+                    // Ignore network errors here too, so we never reveal whether the request succeeded.
+                }
+                setError('If that email is registered, a password reset link has been sent to it.');
             });
 
             if (localStorage.getItem('jwtToken')) {

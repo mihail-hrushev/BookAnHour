@@ -16,7 +16,8 @@
     "express": "^5.2.1",
     "jsonwebtoken": "^9.0.3",
     "msnodesqlv8": "^5.2.2",
-    "mssql": "^12.6.0"
+    "mssql": "^12.6.0",
+    "nodemailer": "^9.0.3"
   },
   "devDependencies": {
     "nodemon": "^3.1.14"
