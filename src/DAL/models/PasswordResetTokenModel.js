@@ -34,4 +34,13 @@ export default class PasswordResetTokenModel extends BaseModel {
       { id, usedAt }
     );
   }
+
+  static async findLatestByUserId(provider, userId) {
+    const { rows } = await provider.query(
+      `SELECT Id, CreatedAt FROM ${provider.qualifyTable(this.tableName)}
+       WHERE UserId = @userId ORDER BY CreatedAt DESC`,
+      { userId }
+    );
+    return rows[0] ?? null;
+  }
 }

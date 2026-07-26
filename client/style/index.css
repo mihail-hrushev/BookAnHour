@@ -449,3 +449,6 @@ table.listTable td {
 .action-Rejected { color: #b5482c; }
 .action-CancelledFromPending,
 .action-CancelledFromApproved { color: var(--amber); }
+.action-Login,
+.action-Register { color: var(--navy-700); }
+.action-PasswordReset { color: #2c7a2c; }

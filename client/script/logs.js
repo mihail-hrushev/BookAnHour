@@ -35,6 +35,9 @@ const ACTION_LABELS = {
     Rejected: 'Rejected',
     CancelledFromPending: 'Cancelled (was pending)',
     CancelledFromApproved: 'Cancelled (was approved)',
+    Login: 'Login',
+    Register: 'Registered',
+    PasswordReset: 'Password reset',
 };
 
 const colspan = isOwner ? 6 : 5;
@@ -68,8 +71,8 @@ const loadLogs = async () => {
             <td class="action-${l.action}">${ACTION_LABELS[l.action] || l.action}</td>
             <td>${escapeHtml(l.actorUsername)}</td>
             <td class="customerCol"${isOwner ? '' : ' style="display:none"'}>${escapeHtml(l.customerUsername)}</td>
-            <td>${l.date}</td>
-            <td>${pad(l.startHour)}:00 - ${pad(l.endHour)}:00</td>
+            <td>${l.date || '-'}</td>
+            <td>${l.date ? `${pad(l.startHour)}:00 - ${pad(l.endHour)}:00` : '-'}</td>
         `;
         logsBody.appendChild(row);
     }

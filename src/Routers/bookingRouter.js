@@ -166,7 +166,7 @@ router.get('/logs', requireAuth, async (req, res) => {
       action: l.Action,
       actorUsername: l.ActorUsername,
       customerUsername: l.CustomerUsername,
-      date: toDateOnly(l.BookingDate),
+      date: l.BookingDate ? toDateOnly(l.BookingDate) : null,
       startHour: l.StartHour,
       endHour: l.EndHour,
       createdAt: l.CreatedAt,

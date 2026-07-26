@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import { getDatabaseProvider } from '../DAL/database.js';
 import UserModel from '../DAL/models/UserModel.js';
 import BookingModel from '../DAL/models/BookingModel.js';
+import BookingLogModel from '../DAL/models/BookingLogModel.js';
 import PasswordResetTokenModel from '../DAL/models/PasswordResetTokenModel.js';
 import { requireAuth, requireRole } from './authMiddleware.js';
 import { sendPasswordResetEmail } from '../Services/mailer.js';
@@ -12,6 +13,7 @@ const JWT_EXPIRES_IN = '1h';
 const MIN_PASSWORD_LENGTH = 8;
 const RESET_TOKEN_BYTES = 32;
 const RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
+const RESET_REQUEST_COOLDOWN_MS = 5 * 60 * 1000;
 
 const hashResetToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
 
@@ -49,6 +51,7 @@ router.post('/signup', async (req, res) => {
   }
 
   const user = await UserModel.create(provider, { username, email, password });
+  await BookingLogModel.create(provider, { bookingId: -1, actorId: user.Id, action: 'Register' });
   const token = signToken(user);
   res.status(201).json({ token, user: toPublicUser(user) });
 });
@@ -67,6 +70,7 @@ router.post('/login', async (req, res) => {
     return res.status(401).json({ error: 'Invalid username or password' });
   }
 
+  await BookingLogModel.create(provider, { bookingId: -1, actorId: user.Id, action: 'Login' });
   const token = signToken(user);
   res.json({ token, user: toPublicUser(user) });
 });
@@ -89,6 +93,7 @@ router.post('/reset-password', requireAuth, async (req, res) => {
   }
 
   await UserModel.updatePassword(provider, req.user.username, newPassword);
+  await BookingLogModel.create(provider, { bookingId: -1, actorId: user.Id, action: 'PasswordReset' });
   res.status(204).send();
 });
 
@@ -103,16 +108,21 @@ router.post('/forgot-password', async (req, res) => {
 
   const user = await UserModel.findByEmail(provider, email);
   if (user) {
-    const token = crypto.randomBytes(RESET_TOKEN_BYTES).toString('hex');
-    const tokenHash = hashResetToken(token);
-    const expiresAt = new Date(Date.now() + RESET_TOKEN_TTL_MS);
-    await PasswordResetTokenModel.create(provider, { userId: user.Id, tokenHash, expiresAt });
+    const latest = await PasswordResetTokenModel.findLatestByUserId(provider, user.Id);
+    const onCooldown = latest && Date.now() - new Date(latest.CreatedAt).getTime() < RESET_REQUEST_COOLDOWN_MS;
 
-    const resetLink = `${process.env.APP_BASE_URL}/reset-password.html?token=${token}`;
-    try {
-      await sendPasswordResetEmail(user.Email, resetLink);
-    } catch (err) {
-      console.error('Failed to send password reset email:', err);
+    if (!onCooldown) {
+      const token = crypto.randomBytes(RESET_TOKEN_BYTES).toString('hex');
+      const tokenHash = hashResetToken(token);
+      const expiresAt = new Date(Date.now() + RESET_TOKEN_TTL_MS);
+      await PasswordResetTokenModel.create(provider, { userId: user.Id, tokenHash, expiresAt });
+
+      const resetLink = `${process.env.APP_BASE_URL}/reset-password.html?token=${token}`;
+      try {
+        await sendPasswordResetEmail(user.Email, resetLink);
+      } catch (err) {
+        console.error('Failed to send password reset email:', err);
+      }
     }
   }
 
@@ -142,6 +152,7 @@ router.post('/reset-password/:token', async (req, res) => {
 
   await UserModel.updatePassword(provider, user.Username, newPassword);
   await PasswordResetTokenModel.markUsed(provider, record.Id, new Date());
+  await BookingLogModel.create(provider, { bookingId: -1, actorId: user.Id, action: 'PasswordReset' });
   res.status(204).send();
 });
 

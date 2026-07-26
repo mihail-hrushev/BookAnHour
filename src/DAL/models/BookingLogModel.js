@@ -22,12 +22,12 @@ export default class BookingLogModel extends BaseModel {
     const { rows } = await provider.query(
       `SELECT bl.Id, bl.Action, bl.CreatedAt,
               actor.Username AS ActorUsername,
-              cust.Username AS CustomerUsername,
+              COALESCE(cust.Username, actor.Username) AS CustomerUsername,
               b.BookingDate, b.StartHour, b.EndHour
        FROM ${provider.qualifyTable(this.tableName)} bl
-       JOIN ${provider.qualifyTable('Bookings')} b ON b.Id = bl.BookingId
        JOIN ${provider.qualifyTable('Users')} actor ON actor.Id = bl.ActorId
-       JOIN ${provider.qualifyTable('Users')} cust ON cust.Id = b.CustomerId
+       LEFT JOIN ${provider.qualifyTable('Bookings')} b ON b.Id = bl.BookingId
+       LEFT JOIN ${provider.qualifyTable('Users')} cust ON cust.Id = b.CustomerId
        ORDER BY bl.CreatedAt DESC`,
       {}
     );
@@ -38,13 +38,13 @@ export default class BookingLogModel extends BaseModel {
     const { rows } = await provider.query(
       `SELECT bl.Id, bl.Action, bl.CreatedAt,
               actor.Username AS ActorUsername,
-              cust.Username AS CustomerUsername,
+              COALESCE(cust.Username, actor.Username) AS CustomerUsername,
               b.BookingDate, b.StartHour, b.EndHour
        FROM ${provider.qualifyTable(this.tableName)} bl
-       JOIN ${provider.qualifyTable('Bookings')} b ON b.Id = bl.BookingId
        JOIN ${provider.qualifyTable('Users')} actor ON actor.Id = bl.ActorId
-       JOIN ${provider.qualifyTable('Users')} cust ON cust.Id = b.CustomerId
-       WHERE b.CustomerId = @customerId
+       LEFT JOIN ${provider.qualifyTable('Bookings')} b ON b.Id = bl.BookingId
+       LEFT JOIN ${provider.qualifyTable('Users')} cust ON cust.Id = b.CustomerId
+       WHERE b.CustomerId = @customerId OR (bl.BookingId = -1 AND bl.ActorId = @customerId)
        ORDER BY bl.CreatedAt DESC`,
       { customerId }
     );
