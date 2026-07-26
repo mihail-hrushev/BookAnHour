@@ -13,8 +13,8 @@
                 <input id="email" type="email" placeholder="Email" required /><br>
                 <input id="password" type="password" placeholder="Password" required />
                 <div id="errorMsg"></div>
-                <button id="signupBtn" type="submit">Sign up</button>
-                <button id="loginBtn" type="button">Log in</button>
+                <button id="signupBtn" type="button">Sign up</button>
+                <button id="loginBtn" type="submit">Log in</button>
                 <a id="forgotLink" href="#">Do not remember password?</a>
             </form>
         </div>
@@ -60,10 +60,10 @@
 
             authForm.addEventListener('submit', (event) => {
                 event.preventDefault();
-                submitAuth('signup');
+                submitAuth('login');
             });
 
-            loginBtn.addEventListener('click', () => submitAuth('login'));
+            document.getElementById('signupBtn').addEventListener('click', () => submitAuth('signup'));
 
             forgotLink.addEventListener('click', async (event) => {
                 event.preventDefault();
