@@ -51,7 +51,11 @@ export default class UserModel extends BaseModel {
     }
 
     const { Id, Username, Email, Role, Salt, PasswordHash } = rows[0];
-    if (this.hashPassword(password, Salt) !== PasswordHash) {
+    const computedHash = this.hashPassword(password, Salt);
+    // HASH_BYTES is fixed, so both sides are always 128 hex chars - safe to compare
+    // directly without a length guard (timingSafeEqual throws on mismatched lengths).
+    const isMatch = crypto.timingSafeEqual(Buffer.from(computedHash, 'hex'), Buffer.from(PasswordHash, 'hex'));
+    if (!isMatch) {
       return null;
     }
 

@@ -11,16 +11,39 @@ import { sendPasswordResetEmail } from '../Services/mailer.js';
 
 const JWT_EXPIRES_IN = '1h';
 const MIN_PASSWORD_LENGTH = 8;
+const MAX_PASSWORD_LENGTH = 128;
 const RESET_TOKEN_BYTES = 32;
 const RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
 const RESET_REQUEST_COOLDOWN_MS = 5 * 60 * 1000;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const hashResetToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
 
 const signToken = (user) =>
-  jwt.sign({ username: user.Username, role: user.Role }, process.env.JWT_SECRET, { subject: String(user.Id), expiresIn: JWT_EXPIRES_IN });
+  jwt.sign({ username: user.Username, role: user.Role }, process.env.JWT_SECRET, {
+    subject: String(user.Id),
+    expiresIn: JWT_EXPIRES_IN,
+    algorithm: 'HS256',
+  });
 
 const toPublicUser = (user) => ({ id: user.Id, username: user.Username, email: user.Email, role: user.Role });
+
+const validatePassword = (password, label = 'password') => {
+  if (typeof password !== 'string' || !password) {
+    return `${label} is required`;
+  }
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    return `${label} must be at least ${MIN_PASSWORD_LENGTH} characters`;
+  }
+  if (password.length > MAX_PASSWORD_LENGTH) {
+    return `${label} must be at most ${MAX_PASSWORD_LENGTH} characters`;
+  }
+  return null;
+};
+
+const isValidEmail = (email) => typeof email === 'string' && EMAIL_RE.test(email);
+
+const isValidId = (id) => /^\d+$/.test(id);
 
 const withProvider = (req, res) => {
   const provider = getDatabaseProvider();
@@ -38,8 +61,12 @@ router.post('/signup', async (req, res) => {
   if (!username || !email || !password) {
     return res.status(400).json({ error: 'username, email and password are required' });
   }
-  if (password.length < MIN_PASSWORD_LENGTH) {
-    return res.status(400).json({ error: `password must be at least ${MIN_PASSWORD_LENGTH} characters` });
+  if (!isValidEmail(email)) {
+    return res.status(400).json({ error: 'email must be a valid email address' });
+  }
+  const passwordError = validatePassword(password);
+  if (passwordError) {
+    return res.status(400).json({ error: passwordError });
   }
 
   const provider = withProvider(req, res);
@@ -80,8 +107,9 @@ router.post('/reset-password', requireAuth, async (req, res) => {
   if (!currentPassword || !newPassword) {
     return res.status(400).json({ error: 'currentPassword and newPassword are required' });
   }
-  if (newPassword.length < MIN_PASSWORD_LENGTH) {
-    return res.status(400).json({ error: `newPassword must be at least ${MIN_PASSWORD_LENGTH} characters` });
+  const passwordError = validatePassword(newPassword, 'newPassword');
+  if (passwordError) {
+    return res.status(400).json({ error: passwordError });
   }
 
   const provider = withProvider(req, res);
@@ -132,8 +160,9 @@ router.post('/forgot-password', async (req, res) => {
 
 router.post('/reset-password/:token', async (req, res) => {
   const { newPassword } = req.body || {};
-  if (!newPassword || newPassword.length < MIN_PASSWORD_LENGTH) {
-    return res.status(400).json({ error: `newPassword must be at least ${MIN_PASSWORD_LENGTH} characters` });
+  const passwordError = validatePassword(newPassword, 'newPassword');
+  if (passwordError) {
+    return res.status(400).json({ error: passwordError });
   }
 
   const provider = withProvider(req, res);
@@ -181,6 +210,10 @@ router.get('/users', requireAuth, requireRole('owner'), async (req, res) => {
 });
 
 router.get('/users/:id', requireAuth, requireRole('owner'), async (req, res) => {
+  if (!isValidId(req.params.id)) {
+    return res.status(400).json({ error: 'Invalid user id' });
+  }
+
   const provider = withProvider(req, res);
   if (!provider) return;
 
@@ -207,9 +240,14 @@ router.get('/users/:id', requireAuth, requireRole('owner'), async (req, res) => 
 });
 
 router.post('/users/:id/reset-password', requireAuth, requireRole('owner'), async (req, res) => {
+  if (!isValidId(req.params.id)) {
+    return res.status(400).json({ error: 'Invalid user id' });
+  }
+
   const { newPassword } = req.body || {};
-  if (!newPassword || newPassword.length < MIN_PASSWORD_LENGTH) {
-    return res.status(400).json({ error: `newPassword must be at least ${MIN_PASSWORD_LENGTH} characters` });
+  const passwordError = validatePassword(newPassword, 'newPassword');
+  if (passwordError) {
+    return res.status(400).json({ error: passwordError });
   }
 
   const provider = withProvider(req, res);

@@ -34,6 +34,12 @@ export default class AwpConnect{
     this.express.use('/api/user', userRouter);
     this.express.use('/api/booking', bookingRouter);
 
+    // Generic error handler - keeps DB/driver errors (and their stack traces) from leaking to clients.
+    this.express.use((err, req, res, next) => {
+        console.error(err);
+        res.status(500).json({ error: 'Internal server error' });
+    });
+
     // Start the server
         this.express.listen(this.port, () => {
             console.log('Server is running on http://localhost:' + this.port);
