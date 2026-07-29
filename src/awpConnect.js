@@ -1,4 +1,5 @@
 import express from 'express';
+import helmet from 'helmet';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -26,6 +27,11 @@ export default class AwpConnect{
         console.warn('JWT_SECRET is not set; user auth tokens cannot be signed/verified.');
     }
 
+    // CSP is disabled: login.html, users.html and approvals.html rely on inline <script> blocks
+    // (and a couple of inline style="..." attributes) that the default policy would block.
+    // Revisit once those pages are split into external style/script files like index.html.
+    this.express.use(helmet({ contentSecurityPolicy: false }));
+
     this.express.use(express.json());
 
     // Serve static files from the client folder (index.html at localhost:port)
@@ -39,12 +45,7 @@ export default class AwpConnect{
         console.error(err);
         res.status(500).json({ error: 'Internal server error' });
     });
-
-    // Start the server
-        this.express.listen(this.port, () => {
-            console.log('Server is running on http://localhost:' + this.port);
-        });
-    }; 
+    };
 
 
     
